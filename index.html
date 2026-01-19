@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+  <head>
+    <title>PS4 Direct URL Installer</title>
+    <style>
+      body {
+        background: #1a1a1a;
+        color: white;
+        font-family: sans-serif;
+        text-align: center;
+        padding: 50px;
+      }
+
+      input {
+        width: 80%;
+        padding: 15px;
+        margin: 10px;
+        border-radius: 5px;
+        border: none;
+      }
+
+      button {
+        padding: 15px 30px;
+        background: #003791;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Direct PKG Installer</h1>
+    <input
+      type="text"
+      id="pkgUrl"
+      placeholder="http://domain.com/game.pkg"
+      value="https://download2288.mediafire.com/sg0bjqv3qw9gPoGBG2HvKJxdC4oK6ZsrjPrL_S_5ARw9OhD3Ik5L1NOYZlTngagw16KQL1lArC7UxfPcAJl-ysz49o59gJ0dOVkhZN0duTU11TgLXVMJIQCEPLcfnY7vk1hUtJcAj8UFEU6QKVsYHH8iOtfuIracWt14AjZSNXRdiQ/pxnp9xh1ly6dxns/CUSA04565_Riptide+GP+Renegade_Oxeres.pkg"
+    />
+    <br />
+    <button onclick="startInstall()">Install Now</button>
+    <div id="status"></div>
+
+    <script>
+      async function startInstall() {
+        const url = document.getElementById("pkgUrl").value;
+        const status = document.getElementById("status");
+
+        status.innerHTML = "Sending request to server...";
+
+        try {
+          // Use relative path so it automatically uses port 3000
+          const res = await fetch("/api/prepare-install", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pkgUrl: url }),
+          });
+
+          if (!res.ok) throw new Error("Server returned error " + res.status);
+
+          const data = await res.json();
+
+          status.innerHTML = "Injecting Payload to Port 9090...";
+          const xhr = new XMLHttpRequest();
+          // This is the PS4 talking to itself internally
+          xhr.open("POST", "http://127.0.0.1:9090", true);
+
+          xhr.onreadystatechange = function () {
+            if (xhr.readyState == 4) {
+              status.innerHTML =
+                "✅ Payload Sent! Check your PS4 Notifications.";
+            }
+          };
+
+          const payloadArray = new Uint8Array(
+            data.payload.match(/.{1,2}/g).map((byte) => parseInt(byte, 16)),
+          );
+          xhr.send(payloadArray);
+        } catch (err) {
+          status.innerHTML = "❌ Error: " + err.message;
+          console.error(err);
+        }
+      }
+    </script>
+  </body>
+</html>
